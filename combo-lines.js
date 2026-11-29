@@ -38,4 +38,12 @@ function buildComboComponentsHtml(item, comboQuantity) {
   return `<div style="font-size: 11px; padding-left: 8px; margin-top: 2px; color: #333;">${lines.join('')}</div>`;
 }
 
-module.exports = { isComboItem, buildComboComponentsHtml };
+function isOrderBumpItem(item) {
+  return Boolean(item && (item.isOrderBump || item.orderBumpId));
+}
+
+function getOrderBumpPrefix(item) {
+  return isOrderBumpItem(item) ? '[PEÇA TAMBÉM] ' : '';
+}
+
+module.exports = { isComboItem, buildComboComponentsHtml, isOrderBumpItem, getOrderBumpPrefix };

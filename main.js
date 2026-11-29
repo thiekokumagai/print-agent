@@ -2,7 +2,7 @@ const { app, Tray, Menu, nativeImage, dialog, BrowserWindow } = require('electro
 const { autoUpdater } = require('electron-updater');
 const { createAutoUpdate } = require('./auto-update');
 const { createPrintJobs } = require('./print-jobs');
-const { isComboItem, buildComboComponentsHtml } = require('./combo-lines');
+const { isComboItem, buildComboComponentsHtml, getOrderBumpPrefix } = require('./combo-lines');
 require('dotenv').config({ path: require('path').join(__dirname, '.env') });
 const { io } = require('socket.io-client');
 const { execSync } = require('child_process');
@@ -217,8 +217,9 @@ app.whenReady().then(() => {
           let variacao = item.variation || item.variationString || item.variacao || '';
 
           const comboPrefix = isComboItem(item) ? `[COMBO] ` : '';
+          const bumpPrefix = getOrderBumpPrefix(item);
 
-          let nomeFormatado = `${qtd}x ${comboPrefix}${nome}`;
+          let nomeFormatado = `${qtd}x ${bumpPrefix}${comboPrefix}${nome}`;
           if (variacao && String(variacao).trim() !== '') {
             nomeFormatado += `<br/><span class="bold">(${String(variacao).trim()})</span>`;
           }
