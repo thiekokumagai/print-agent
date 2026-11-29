@@ -3,6 +3,7 @@ const { autoUpdater } = require('electron-updater');
 const { createAutoUpdate } = require('./auto-update');
 const { createPrintJobs } = require('./print-jobs');
 const { isComboItem, buildComboComponentsHtml, getOrderBumpPrefix } = require('./combo-lines');
+const { renderLoyaltyRewardHtml, renderLoyaltyStatusHtml } = require('./loyalty-lines');
 require('dotenv').config({ path: require('path').join(__dirname, '.env') });
 const { io } = require('socket.io-client');
 const { execSync } = require('child_process');
@@ -373,10 +374,13 @@ app.whenReady().then(() => {
           </div>
 
           ${itensHtml}
+          ${renderLoyaltyRewardHtml(pedido)}
           ${enderecoHtml}
           ${observacaoHtml}
           ${totalHtml}
           ${pagamentoHtml}
+
+          ${renderLoyaltyStatusHtml(pedido)}
 
           <div class="footer">Obrigado pela preferência!</div>
         </body>
