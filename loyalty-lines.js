@@ -32,10 +32,71 @@ function getLoyaltyRewardPrintLine(pedido) {
   };
 }
 
+function isOrderPaid(pedido) {
+  return !!pedido && (pedido.paymentStatus === 'PAID' || pedido.status === 'COMPLETED');
+}
+
+// Linha "quanto este pedido rende". O saldo impresso é o de antes do crédito,
+// que só acontece quando o pedido é pago/concluído.
+function getLoyaltyPendingPrintLine(pedido) {
+  const status = pedido && pedido.loyaltyStatus;
+  if (!status || !status.programType) return null;
+
+  const pendingStamps = Math.max(0, Number(status.pendingStamps || 0));
+  const pendingPoints = Math.max(0, Math.round(Number(status.pendingPoints || 0)));
+  const pendingCashback = Math.max(0, Number(status.pendingCashback || 0));
+  if (pendingStamps === 0 && pendingPoints === 0 && pendingCashback === 0) return null;
+
+  const currentStamps = Math.max(0, Number(status.currentStamps || 0));
+  const stampsRequired = Math.max(1, Number(status.stampsRequired || 10));
+  const pointsBalance = Math.max(0, Math.round(Number(status.pointsBalance || 0)));
+  const cashbackBalance = Math.max(0, Number(status.cashbackBalance || 0));
+  const prefix = isOrderPaid(pedido) ? 'Este pedido: ' : 'Ao pagar: ';
+  const nextStamps = currentStamps + pendingStamps;
+
+  switch (status.programType) {
+    case 'FREE_PRODUCT':
+      if (pendingStamps === 0) return null;
+      return (
+        prefix +
+        '+' + pendingStamps + ' selo ' +
+        (nextStamps >= stampsRequired
+          ? '(Cartao completo!)'
+          : '(fica ' + nextStamps + '/' + stampsRequired + ')')
+      );
+    case 'POINTS_DISCOUNT':
+      if (pendingPoints === 0) return null;
+      return prefix + '+' + pendingPoints + ' pts (fica ' + (pointsBalance + pendingPoints) + ' pts)';
+    case 'CASHBACK':
+      if (pendingCashback === 0) return null;
+      return (
+        prefix +
+        '+' + formatBRL(pendingCashback) +
+        ' (fica ' + formatBRL(cashbackBalance + pendingCashback) + ')'
+      );
+    case 'PROGRESSIVE_DISCOUNT':
+      if (pendingStamps === 0) return null;
+      return prefix + '+' + pendingStamps + ' pedido (fica ' + nextStamps + ')';
+    case 'HYBRID':
+      return prefix + '+' + pendingStamps + ' selo | +' + pendingPoints + ' pts';
+    default:
+      return null;
+  }
+}
+
 function getLoyaltyStatusPrintLines(pedido) {
   const status = pedido && pedido.loyaltyStatus;
   if (!status || !status.programType) return [];
 
+  const balanceLines =
+    status.status === 'NEW' ? ['Cliente novo no programa'] : getLoyaltyBalancePrintLines(status);
+  if (balanceLines.length === 0) return [];
+
+  const pendingLine = getLoyaltyPendingPrintLine(pedido);
+  return pendingLine ? balanceLines.concat(pendingLine) : balanceLines;
+}
+
+function getLoyaltyBalancePrintLines(status) {
   const type = status.programType;
   const currentStamps = Math.max(0, Number(status.currentStamps || 0));
   const stampsRequired = Math.max(1, Number(status.stampsRequired || 10));
@@ -116,6 +177,7 @@ module.exports = {
   isPhysicalLoyaltyReward,
   getLoyaltyRewardPrintLine,
   getLoyaltyStatusPrintLines,
+  getLoyaltyPendingPrintLine,
   renderLoyaltyRewardHtml,
   renderLoyaltyStatusHtml,
 };

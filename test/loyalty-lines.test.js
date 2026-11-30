@@ -74,6 +74,77 @@ test('formata estado atual da fidelidade para os 5 tipos de programa', () => {
   );
 });
 
+test('mostra quanto o pedido vai render (pendente) para os 5 tipos', () => {
+  assert.deepEqual(
+    getLoyaltyStatusPrintLines({
+      loyaltyStatus: { programType: 'FREE_PRODUCT', status: 'ACTIVE', currentStamps: 3, stampsRequired: 10, pendingStamps: 1 },
+    }),
+    ['Selos: 3/10 (faltam 7)', 'Ao pagar: +1 selo (fica 4/10)'],
+  );
+
+  assert.deepEqual(
+    getLoyaltyStatusPrintLines({
+      loyaltyStatus: { programType: 'FREE_PRODUCT', status: 'ACTIVE', currentStamps: 9, stampsRequired: 10, pendingStamps: 1 },
+    }),
+    ['Selos: 9/10 (faltam 1)', 'Ao pagar: +1 selo (Cartao completo!)'],
+  );
+
+  assert.deepEqual(
+    getLoyaltyStatusPrintLines({
+      loyaltyStatus: { programType: 'POINTS_DISCOUNT', status: 'ACTIVE', pointsBalance: 120, pendingStamps: 1, pendingPoints: 35 },
+    }),
+    ['Pontos: 120 pts', 'Ao pagar: +35 pts (fica 155 pts)'],
+  );
+
+  assert.deepEqual(
+    getLoyaltyStatusPrintLines({
+      loyaltyStatus: { programType: 'CASHBACK', status: 'ACTIVE', cashbackBalance: 10, pendingStamps: 1, pendingCashback: 2.5 },
+    }),
+    ['Cashback: R$ 10,00', 'Ao pagar: +R$ 2,50 (fica R$ 12,50)'],
+  );
+
+  assert.deepEqual(
+    getLoyaltyStatusPrintLines({
+      loyaltyStatus: { programType: 'PROGRESSIVE_DISCOUNT', status: 'ACTIVE', currentStamps: 4, pendingStamps: 1 },
+    }),
+    ['Pedidos: 4', 'Ao pagar: +1 pedido (fica 5)'],
+  );
+
+  assert.deepEqual(
+    getLoyaltyStatusPrintLines({
+      loyaltyStatus: { programType: 'HYBRID', status: 'ACTIVE', currentStamps: 2, stampsRequired: 10, pointsBalance: 50, pendingStamps: 1, pendingPoints: 40 },
+    }),
+    ['Selos: 2/10 | Pontos: 50 pts', 'Ao pagar: +1 selo | +40 pts'],
+  );
+});
+
+test('cliente novo nao imprime saldo 0', () => {
+  assert.deepEqual(
+    getLoyaltyStatusPrintLines({
+      loyaltyStatus: { programType: 'POINTS_DISCOUNT', status: 'NEW', pointsBalance: 0, pendingStamps: 1, pendingPoints: 35 },
+    }),
+    ['Cliente novo no programa', 'Ao pagar: +35 pts (fica 35 pts)'],
+  );
+});
+
+test('pedido ja pago usa "Este pedido" e sem pendente nao imprime linha extra', () => {
+  assert.deepEqual(
+    getLoyaltyStatusPrintLines({
+      paymentStatus: 'PAID',
+      loyaltyStatus: { programType: 'POINTS_DISCOUNT', status: 'ACTIVE', pointsBalance: 10, pendingStamps: 1, pendingPoints: 5 },
+    }),
+    ['Pontos: 10 pts', 'Este pedido: +5 pts (fica 15 pts)'],
+  );
+
+  // reimpressao de pedido ja creditado / abaixo do minimo / com brinde: API manda pendente 0
+  assert.deepEqual(
+    getLoyaltyStatusPrintLines({
+      loyaltyStatus: { programType: 'POINTS_DISCOUNT', status: 'ACTIVE', pointsBalance: 155, pendingStamps: 0, pendingPoints: 0 },
+    }),
+    ['Pontos: 155 pts'],
+  );
+});
+
 test('escapa HTML no titulo do brinde e gera bloco de fidelidade sem emojis', () => {
   const rewardHtml = renderLoyaltyRewardHtml({
     loyaltyRedemption: { rewardType: 'FREE_PRODUCT', rewardTitle: '<script>x</script>' },
