@@ -160,7 +160,16 @@ function renderLoyaltyRewardHtml(pedido) {
   );
 }
 
+// No cupom da impressora a fidelidade só aparece quando o pedido pontua: rende algo ao pagar/concluir
+// ou já rendeu (reimpressão de pedido creditado). Pedido abaixo do mínimo, cancelado ou com brinde não imprime.
+function orderEarnsLoyalty(pedido) {
+  const status = pedido && pedido.loyaltyStatus;
+  if (!status || !status.programType) return false;
+  return status.orderEarned === true || getLoyaltyPendingPrintLine(pedido) !== null;
+}
+
 function renderLoyaltyStatusHtml(pedido) {
+  if (!orderEarnsLoyalty(pedido)) return '';
   const lines = getLoyaltyStatusPrintLines(pedido);
   if (lines.length === 0) return '';
   const body = lines.map((l) => '<div>' + escapeHtml(l) + '</div>').join('');
@@ -178,6 +187,7 @@ module.exports = {
   getLoyaltyRewardPrintLine,
   getLoyaltyStatusPrintLines,
   getLoyaltyPendingPrintLine,
+  orderEarnsLoyalty,
   renderLoyaltyRewardHtml,
   renderLoyaltyStatusHtml,
 };

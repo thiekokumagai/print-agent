@@ -153,8 +153,38 @@ test('escapa HTML no titulo do brinde e gera bloco de fidelidade sem emojis', ()
   assert.ok(rewardHtml.includes('GRATIS'));
 
   const statusHtml = renderLoyaltyStatusHtml({
-    loyaltyStatus: { programType: 'CASHBACK', cashbackBalance: 12 },
+    loyaltyStatus: { programType: 'CASHBACK', cashbackBalance: 12, pendingCashback: 1.5 },
   });
   assert.ok(statusHtml.includes('FIDELIDADE'));
   assert.ok(statusHtml.includes('Cashback: R$ 12,00'));
+});
+
+test('cupom da impressora so mostra fidelidade quando o pedido pontua', () => {
+  // vai pontuar ao pagar
+  assert.ok(
+    renderLoyaltyStatusHtml({
+      loyaltyStatus: { programType: 'FREE_PRODUCT', status: 'ACTIVE', currentStamps: 3, stampsRequired: 10, pendingStamps: 1 },
+    }).includes('Ao pagar: +1 selo (fica 4/10)'),
+  );
+  // ja pontuou (reimpressao de pedido creditado)
+  assert.ok(
+    renderLoyaltyStatusHtml({
+      paymentStatus: 'PAID',
+      loyaltyStatus: { programType: 'FREE_PRODUCT', status: 'ACTIVE', currentStamps: 4, stampsRequired: 10, pendingStamps: 0, orderEarned: true },
+    }).includes('Selos: 4/10 (faltam 6)'),
+  );
+  // nao pontua (abaixo do minimo, brinde, cancelado): sem bloco
+  assert.equal(
+    renderLoyaltyStatusHtml({
+      loyaltyStatus: { programType: 'FREE_PRODUCT', status: 'ACTIVE', currentStamps: 4, stampsRequired: 10, pendingStamps: 0, orderEarned: false },
+    }),
+    '',
+  );
+  assert.equal(
+    renderLoyaltyStatusHtml({
+      loyaltyStatus: { programType: 'POINTS_DISCOUNT', status: 'NEW', pointsBalance: 0, pendingPoints: 0 },
+    }),
+    '',
+  );
+  assert.equal(renderLoyaltyStatusHtml({ loyaltyStatus: null }), '');
 });
