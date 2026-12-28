@@ -22,6 +22,12 @@ test('lista as peças do combo com quantidade × quantidade de combos e a varia�
   assert.match(html, /• 4x Pod &lt;Elf&gt;<br\/>/);
 });
 
+test('peças saem com a mesma fonte e cor do nome do combo (sem cinza nem fonte menor)', () => {
+  const html = buildComboComponentsHtml(comboItem, 1);
+  assert.doesNotMatch(html, /color\s*:/);
+  assert.doesNotMatch(html, /font-size\s*:/);
+});
+
 test('item comum não ganha linhas de peças', () => {
   const item = { productName: 'Pod', quantity: 1, variation: 'Uva' };
   assert.equal(isComboItem(item), false);

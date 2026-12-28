@@ -35,7 +35,8 @@ function buildComboComponentsHtml(item, comboQuantity) {
     return `• ${compQtd}x ${name}${variation}<br/>`;
   });
 
-  return `<div style="font-size: 11px; padding-left: 8px; margin-top: 2px; color: #333;">${lines.join('')}</div>`;
+  // Mesma fonte e cor do nome do combo: cinza (#333) sai apagado na impressora térmica
+  return `<div class="combo-components" style="padding-left: 8px; margin-top: 2px;">${lines.join('')}</div>`;
 }
 
 function isOrderBumpItem(item) {
